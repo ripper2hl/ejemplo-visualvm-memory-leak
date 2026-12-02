@@ -21,6 +21,8 @@ Incluye:
   code --install-extension oracle-labs-graalvm.visualvm-vscode
   ```
 
+![Instalación de VisualVM con SDKMAN!](docs/images/01-sdkman-install-visualvm.png)
+
 ## Compilar el proyecto
 
 ```bash
@@ -36,6 +38,10 @@ java -Xmx256m -Dvisualvm.display.name="Demo-Memory-Leak" -jar target/demo-visual
 ```
 
 En VisualVM aparecerá el proceso bajo el nodo **Local** con el nombre `Demo-Memory-Leak`.
+
+![Arranque del proyecto con límite de Heap](docs/images/02-ejecucion-jar-local.png)
+
+![Vista Overview de Demo-Memory-Leak en VisualVM](docs/images/03-visualvm-overview-local.png)
 
 ## Ejecutar con JMX habilitado (monitoreo remoto o túnel SSH)
 
@@ -56,6 +62,8 @@ java \
 En VisualVM: clic derecho sobre **Local** (o **Remote**) → **Add JMX Connection...** → `127.0.0.1:9010` (o la IP de tu servidor).
 
 > **Nota de seguridad:** desactivar `authenticate` y `ssl` es únicamente para desarrollo, pruebas locales o a través de un túnel SSH (`ssh -L 9010:localhost:9010 usuario@servidor`). Nunca expongas un puerto JMX sin autenticación a internet.
+
+![Agregar conexión JMX en VisualVM](docs/images/04-visualvm-add-jmx-connection.png)
 
 ## Endpoints disponibles
 
@@ -81,6 +89,8 @@ done
 
 Verás que el **Used Heap** sube y baja limpiamente cada vez que entra el GC.
 
+![Patrón de serrucho sano del Garbage Collector](docs/images/05-monitor-serrucho-sano.png)
+
 ### 2. Provocar el Memory Leak y cazarlo con Sampler / Heap Dump
 
 Ahora manda varias peticiones a `/leak`:
@@ -94,12 +104,27 @@ done
 
 Observa en VisualVM:
 1. **Monitor:** la gráfica sube en escalera de ~20 MB en ~20 MB y al presionar **Perform GC** el piso ya no baja.
+
+![Memory Leak en escalera frente al serrucho sano](docs/images/06-monitor-memory-leak-escalera.png)
+
 2. **Sampler → Memory:** filtra por `ObjetoEnMemoria` (o `com.perales`) para ver `Live Objects` y `Live Bytes` en tiempo real, y usa **Snapshot** para comparar dos momentos distintos.
+
+![Sampler de memoria filtrado por com.perales](docs/images/07-sampler-memory-objeto-en-memoria.png)
+
 3. **Heap Dump:** haz clic en **Heap Dump**, ve a **Classes / Objects**, filtra `ObjetoEnMemoria`, pulsa **Compute Retained Sizes** y en una instancia usa **Show Nearest GC Root** para llegar directo a `MemoriaController.LISTA_CON_LEAK`.
+
+![Resumen del Heap Dump con Dominators by Retained Size](docs/images/08a-heap-dump-summary-dominators.png)
+
+![Retained Size de ObjetoEnMemoria en el Heap Dump](docs/images/08-heap-dump-retained-size.png)
+
+![Ruta hacia el Nearest GC Root en MemoriaController.LISTA_CON_LEAK](docs/images/09-heap-dump-nearest-gc-root.png)
 
 ### 3. Monitorear HikariCP y Spring Boot en la pestaña MBeans
 
 1. En VisualVM instala el plugin **VisualVM-MBeans** (y opcionalmente **VisualVM-GC**) desde **Tools → Plugins → Available Plugins**.
+
+![Instalación de plugins VisualVM-MBeans y Visual GC](docs/images/10-plugins-visualvm-mbeans.png)
+
 2. Abre la pestaña **MBeans** del proceso y revisa:
    - `com.zaxxer.hikari` → `Pool (PoolPrincipalDB)` y `PoolConfig (PoolPrincipalDB)`
    - `org.springframework.boot` → `Endpoint` (`Health`, `Env`, `Loggers`, `Beans`, etc.)
@@ -111,10 +136,19 @@ Observa en VisualVM:
    wait
    ```
 
+![MBean Pool de HikariCP bajo carga concurrente](docs/images/11-mbeans-hikaricp-pool.png)
+
+![MBean PoolConfig de HikariCP](docs/images/11b-mbeans-hikaricp-poolconfig.png)
+
+![MBeans de Spring Boot Actuator](docs/images/12-mbeans-springboot-actuator.png)
+
+![Pestaña Visual GC mostrando Eden, Survivor, Old Gen y Metaspace](docs/images/13-visual-gc.png)
+
 ## Estructura del proyecto
 
 ```text
 .
+├── docs/images/              # Capturas de pantalla del recorrido completo
 ├── pom.xml
 └── src
     ├── main
