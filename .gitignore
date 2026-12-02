@@ -10,10 +10,27 @@ buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
 
-# VisualVM dumps & snapshots
+# VisualVM & JVM dumps / snapshots / crash logs
 *.hprof
 *.nps
 *.apps
+*.jfr
+*.tdump
+hs_err_pid*.log
+replay_pid*.log
+
+# Secretos y configuración local
+.env
+.env.*
+application-local.properties
+application-local.yml
+application-local.yaml
+*.key
+*.pem
+*.jks
+*.p12
+*.keystore
+*.truststore
 
 # IDEs
 .idea/
